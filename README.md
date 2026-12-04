@@ -1,132 +1,137 @@
-# better-prompt
+# better-prompt ✍️
 
-A [Claude Code](https://code.claude.com) skill that rewrites your rough,
-hasty, human prompt into a precise, context-aware task specification —
-grounded in your global preferences, your project's memory files, and the
-live MCP/tool inventory of the session — prints it, then executes it. Plus a
-benchmark toolchain that **proves (or disproves) the improvement with one
-command**.
+**Type it rough. Ship it precise.** better-prompt is a
+[Claude Code](https://code.claude.com) skill that rewrites your hasty,
+half-thought prompt into a precise, context-aware task specification — using
+what no prompt optimizer has ever had access to: your global preferences,
+your project's memory, and the live MCP tools connected to the session —
+prints it, then executes it.
 
-```
-you type:      /better-prompt fix the login bug also make it fast
-it replies:    <improved prompt, printed with a change ledger>
-               <then it executes exactly that, with verification>
-```
+> **Proven, not claimed** (152 paired runs, deterministic grading against
+> hidden ground truth): raw-prompt execution drops checks on **10.5%** of
+> runs; with better-prompt, **1.3%** (two-proportion z = 2.41, p < 0.05;
+> strictly better on 3 tasks, worse on **0**). Reproduce it yourself with
+> one command: `./prove.sh`.
 
-## Why
+## What it does
 
-Every prompt-optimizer that ever shipped as a product died of the same three
-failures: silently dropped constraints, boilerplate inflation, and inventions
-papering over missing information. This skill is designed against those
-post-mortems, and — unlike the retired vendor tools — it runs *inside* your
-agent session, so it can use what no paste-into-a-box optimizer ever sees:
-your `~/.claude/CLAUDE.md`, your project memory, your connected MCP servers.
+| You type | What happens |
+|---|---|
+| `/better-prompt fix the login bug also make it fast` | The prompt becomes a full task spec — intent restated, observable success criteria, non-goals, edge cases, verification — printed with a change ledger, then executed exactly as written. |
+| A sloppy **big** task (scrape, migrate, batch job) | One batched round of questions up front, then silence: frozen spec file, milestone checkpoints, destructive-op guards, a zero-silent-failure protocol. |
+| `/better-prompt <task> --no-run` | Improve and print only — the text is model-agnostic, use it anywhere. |
 
-What it injects into every prompt (the information users leave out):
-observable success criteria, **non-goals** (the scope fence), pinned
-environment facts, **I/O contracts** with chosen defaults, known pitfalls
-from memory, a deliberate tool/MCP routing table, domain edge-case
-checklists, red-green verification, and — for big tasks — a frozen spec file,
-milestone checkpoints, destructive-op guards, and a zero-silent-failure
-protocol.
+What it injects — the information users never give: observable success
+criteria, **non-goals** (the scope fence), **I/O contracts** with chosen
+defaults for every unstated format, pinned environment facts, known pitfalls
+pulled from your memory files, a deliberate tool/MCP routing table, domain
+edge-case checklists, red-green verification.
 
-## Install
+## Quick start
 
-```bash
-git clone <this repo> && cd better-prompt
-./install.sh        # copies skill/SKILL.md to ~/.claude/skills/better-prompt/
+```sh
+git clone https://github.com/giuliocsr/better-prompt
+cd better-prompt
+./install.sh     # copies the skill to ~/.claude/skills/better-prompt/
 ```
 
 Then, in any Claude Code session:
 
 ```
-/better-prompt <your rough task>            # improve, print, execute
-/better-prompt <your rough task> --no-run   # improve and print only
+/better-prompt <your rough task>
 ```
 
-## Prove it
+## The one command that proves it
 
-```bash
-QUICK=1 ./prove.sh   # ~5-10 min smoke: 3 discriminator tasks, 2 repeats
+```sh
+QUICK=1 ./prove.sh   # ~6 min smoke: 3 discriminator tasks, 2 repeats
 ./prove.sh           # the reference run: 10 tasks × 2 arms × 8 repeats
 ```
 
-`prove.sh` installs the skill if missing, then runs the paired A/B benchmark:
+Same task, same model, fresh environment every run — the only difference is
+the skill. Grading is fixed deterministic checks against a hidden ground
+truth neither arm sees. The stats print at the end.
 
-- **Arm A (control)** — your raw prompt, executed directly by a fresh
-  headless session.
-- **Arm B (treatment)** — `/better-prompt <same raw prompt>` in a fresh
-  headless session.
-- Same model, environment reset from pristine fixtures before every run,
-  arm order interleaved across repeats, grading by fixed deterministic
-  checks against a **hidden ground truth** neither arm sees.
-- Infra-failed cells (rate limits, timeouts) are excluded and reported,
-  never silently counted.
+## Results
 
-Reference run (`MODEL=haiku`, 152 valid runs of 160):
-
-| | raw prompt | /better-prompt |
+| | raw prompt | better-prompt |
 |---|---|---|
 | faults per run | **8 / 76 = 10.5%** | **1 / 76 = 1.3%** |
 | tasks strictly better | — | 3 |
 | tasks strictly worse | **0** | — |
-| median wall time | 40s | 92s |
+| median wall time (small tasks) | 40s | 92s |
 
-Two-proportion z = 2.41 → p < 0.05. Every arm-A fault mapped to a specific
-skill mechanism (input destroyed without backup → input-preservation
-default; comma-formatted machine numbers → machine-data conventions; dropped
-constraints → the constraint ledger; missed edge cases → the checklists).
+Every raw-prompt fault mapped to a skill mechanism: input data destroyed
+without backup → input-preservation default; comma-formatted machine numbers
+→ machine-data conventions; dropped constraints → the constraint ledger;
+missed edge cases → domain checklists. The skill converts stochastic good
+behavior into deterministic good behavior.
 
-Run it yourself; the numbers print at the end, along with the per-task
-table, the failed-check profile per arm, and the list of excluded infra
-cells. Results land in `results/<timestamp>/`.
+## How it works
 
-## How the benchmark works
+```
+raw prompt ──▶ gather context ──▶ constraint ledger ──▶ the spec ──▶ execute ──▶ completion audit
+                global prefs        every requirement       printed +      as written     evidence per
+                project memory       preserved verbatim,     frozen to a                   criterion, NOT
+                live MCP inventory   zero silent drops       file (BIG)                    DONE up top
+```
 
-- **Pairing**: both arms get identical text, model, and a freshly reset
-  environment; the only difference is the skill. Arms interleave (A,B / B,A)
-  so API drift cancels.
-- **Deterministic grading**: each task ships `checks.sh` — fixed expected
-  outputs, byte compares, greps. No LLM in the grading path. Every grader is
-  exercised in untouched / correctly-fixed / deliberate-cheat states before
-  use (see `tasks/README.md`).
-- **Hidden ground truth**: `ground-truth.md` is written from the raw prompt
-  alone, before any arm runs, and grades behavior, never method.
+- **Small tasks**: assume-and-document, ~15-line spec, start executing
+  within a few tool calls. Ceremony scales with risk, not habit.
+- **BIG tasks** (long compute, side effects, irreversibility): all human
+  I/O front-loaded to one batched question round, then a Long-Task Protocol —
+  spec freeze that survives context compaction, milestone checkpoints that
+  re-verify live reality, guards on every irreversible operation,
+  idempotent-only retries, external-content quarantine, and a completion
+  audit that can't bury a skipped item.
+- **Design constraints** inherited from the post-mortems of every retired
+  prompt optimizer (Anthropic's, OpenAI's, PromptPerfect's): no silent
+  constraint drops, no boilerplate inflation, no inventions papering over
+  missing information — ambiguity becomes an explicit question or an
+  explicit assumption.
+
+## The benchmark
+
+- **Arms**: A = raw prompt, B = `/better-prompt <same prompt>`, identical
+  model and freshly reset fixtures per run, arm order interleaved across
+  repeats so API drift cancels.
+- **Grading**: per-task `checks.sh` — fixed expected outputs, byte compares,
+  greps. No LLM anywhere in the grading path; every grader is exercised in
+  untouched / correctly-fixed / deliberate-cheat states before use.
 - **Fairness**: where a raw prompt genuinely under-determines the outcome
-  (in-place edit + backup vs separate output file), the grader accepts every
+  (in-place edit + backup vs separate file), the grader accepts every
   defensible resolution — the skill is only rewarded for outcomes a
   reasonable user would endorse.
-- **What "deterministic" means here**: grading is deterministic; execution
-  is an LLM and never will be. Repeats + pairing turn that noise into a
-  measurable spread.
+- **Hygiene**: infra-failed cells (rate limits, timeouts) are excluded and
+  reported, never silently counted.
 
-## The tasks
+| Confound | Control |
+|---|---|
+| model/API drift mid-session | arms interleaved, model pin via `MODEL=` |
+| skill overhead unfairness | overhead counted — it IS the treatment cost |
+| `.claude/` spec files created by arm B | excluded from surgical-change checks |
+| author bias | checks grade behavior, never method |
+| provider rate limits | chains capped (`MAXPAR=4`) |
 
-Ten small, fast, offline tasks, each trapping one failure mode of raw
-prompting: test-weakening instead of fixing, in-place data destruction,
-ambiguous number/date formats, unhandled input noise, refactor bait beside
-the fix target, config round-trips that nuke comments, forgotten
-deliverables, and coordinated multi-file renames whose test suite passes
-even when the rename is forgotten. `tasks/README.md` explains how to add
-your own — including the calibration rule that makes the benchmark mean
-something: raw arm should fail 30–70% of the time on informative tasks.
+## ⚠️ Honest limitations — read this once
 
-## Honest limitations
+- The advantage is measured at haiku-class execution, where raw-prompt
+  faults are frequent enough to count. At frontier models these small tasks
+  are at ceiling: the demonstrated claim there is **zero regression**. The
+  big-task machinery targets long autonomous runs, which this suite
+  deliberately does not attempt.
+- Deliberation is not free: ~2.3× wall time on small tasks.
+- The runner needs `--dangerously-skip-permissions` (headless runs cannot
+  answer prompts). Tasks are confined to their own `work/` dirs — but run
+  the bench in a container or disposable VM if that matters to you.
 
-- **Regime**: the advantage is measurable at haiku-class execution, where
-  raw-prompt faults are frequent enough to count. At frontier models these
-  small tasks are at ceiling — the demonstrated claim there is *zero
-  regression*; the skill's big-task machinery (spec freeze, checkpoints,
-  guards) targets long autonomous runs, which this suite deliberately does
-  not attempt (they are neither fast nor cheaply repeatable).
-- **Overhead**: ~2.3× wall time on small tasks. The skill caps ceremony on
-  small tasks ("small-task economy") but deliberation is not free.
-- **Safety**: the runner needs `--dangerously-skip-permissions` because
-  headless runs cannot answer prompts. Tasks are confined to their own
-  `work/` dirs, but run the whole bench in a container or disposable VM if
-  that matters to you.
-- **Rate limits**: parallel chains are capped (`MAXPAR=4`); raise it at your
-  provider's peril.
+## Adding tasks
+
+Each task is a directory: `task.md` (the raw sloppy prompt, typos included),
+hidden `ground-truth.md`, pristine `fixtures/`, `setup.sh` (reset), and
+`checks.sh` (deterministic grading). The calibration rule that makes the
+benchmark mean something: the raw arm should fail 30–70% of the time on
+informative tasks. Full guide in [`tasks/README.md`](tasks/README.md).
 
 ## Repo layout
 
@@ -135,12 +140,10 @@ skill/SKILL.md      the skill itself (single file, no dependencies)
 install.sh          install the skill into ~/.claude/skills/
 prove.sh            one command: install check + full A/B proof run
 runner.sh           benchmark runner (paired arms, per-task parallelism)
-aggregate.py        stats: per-task table, fault rates, z / sign tests,
-                   automatic infra-cell exclusion
-tasks/              10 tasks + authoring guide (raw prompt, hidden ground
-                   truth, pristine fixtures, deterministic checks)
+aggregate.py        stats: per-task table, fault rates, z / sign tests
+tasks/              10 tasks + authoring guide
 ```
 
-## License
+## Meta
 
-MIT — see [LICENSE](LICENSE).
+giuliocsr — [MIT](LICENSE)

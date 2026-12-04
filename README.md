@@ -139,7 +139,6 @@ aggregate.py        stats: per-task table, fault rates, z / sign tests,
                    automatic infra-cell exclusion
 tasks/              10 tasks + authoring guide (raw prompt, hidden ground
                    truth, pristine fixtures, deterministic checks)
-judge/              optional blind-LLM-judge protocol for qualitative dims
 ```
 
 ## License

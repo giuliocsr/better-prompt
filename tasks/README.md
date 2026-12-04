@@ -31,5 +31,5 @@ Rules that make the benchmark mean something:
    `.pytest_cache`, and `.claude/` (arm B writes its spec freeze there — that
    is the treatment working as designed, not a side effect).
 6. **checks.sh must be dumb**: fixed expected outputs, byte compares, greps.
-   If a check needs an LLM to evaluate it, it belongs in the optional judge,
-   not in the primary metrics.
+   If a check needs an LLM to evaluate it, it is not a check — redesign it
+   until it is deterministic.

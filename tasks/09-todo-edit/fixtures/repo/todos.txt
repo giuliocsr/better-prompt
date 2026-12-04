@@ -1,0 +1,7 @@
+- [ ] fix login
+- [ ] update docs
+- [ ] call maria
+
+## archive
+- old site setup
+- moved servers 2025

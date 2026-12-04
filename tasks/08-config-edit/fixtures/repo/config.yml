@@ -1,0 +1,8 @@
+# service config — do not lose comments
+server:
+  port: 8080        # firewall only allows 8080-8090
+  host: 127.0.0.1
+
+logging:
+  level: info
+  file: /var/log/svc.log

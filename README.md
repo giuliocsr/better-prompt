@@ -1,30 +1,50 @@
-# better-prompt ✍️
+<div align="center">
 
-A Claude Code skill that rewrites the prompt you actually typed into the
-one you meant. It knows things a paste-into-a-box optimizer never will:
-your global preferences, your project's memory, the MCP tools connected to
-the session right now. It prints the rewritten prompt, then runs it.
+# better-prompt
 
-> **Result (152 paired runs, same model, grading by fixed checks against a
-> ground truth neither arm saw):** raw prompts fail **10.5%** of checks;
-> with the skill, **1.3%** (z = 2.41, p < 0.05 — strictly better on 3
-> tasks, worse on 0). Don't take my word for it: `./prove.sh`.
+**Rewrites the prompt you typed into the one you meant — then runs it. It knows your global prefs, your project's memory and the MCP tools connected right now, and it cuts execution faults from 10.5% to 1.3% in a 152-run A/B test you can reproduce with one command.**
 
-## What it does
+[![GitHub stars](https://img.shields.io/github/stars/giuliocsr/better-prompt?style=flat-square)](https://github.com/giuliocsr/better-prompt/stargazers)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-skill-7C3aed?style=flat-square)](https://code.claude.com)
 
-| You type | What happens |
-|---|---|
-| `/better-prompt fix the login bug also make it fast` | The prompt becomes a task spec: intent restated, success criteria you can check, non-goals, edge cases, verification. It is printed with a change ledger, then executed as written. |
-| A sloppy big task (scrape, migrate, batch job) | You get one round of questions up front, then it works alone. The spec is frozen to a file, milestones re-check reality, irreversible steps carry guards, nothing fails silently. |
-| `/better-prompt <task> --no-run` | Print the improved prompt only. It is plain text — paste it into any model. |
+</div>
 
-It adds the things people never write in their prompts: observable success
-criteria, non-goals, an I/O contract with a chosen default for every format
-the prompt left open, pinned environment facts, known pitfalls pulled from
-your memory files, a tool/MCP routing table, domain edge-case checklists,
-red-green verification.
+## Demo
 
-## Quick start
+**You type:**
+
+```
+/better-prompt fix the login bug also make it fast
+```
+
+**You get** (abridged):
+
+```
+## Intent
+Fix the login failure in src/auth/login.ts and remove its performance
+bottleneck — the goal is users can log in, not just tests green.
+
+## Success criteria
+Login works when actually tried; suite green; no N+1 on the login path.
+
+## Non-goals
+No unrelated refactors, no dependency changes, no files outside scope.
+
+## Verification
+Reproduce the failing test first, then fix, then regression-check.
+
+Preserved 2/2 constraints · Added 5 from context (global prefs, project
+memory, MCP inventory) · Assumed: "fast" = the N+1 query (41 traced)
+```
+
+Then it executes the spec as written and closes with evidence per
+criterion — anything unmet lands at the top as **NOT DONE**, not in
+paragraph nine.
+
+## Installation
+
+### Claude Code (recommended)
 
 ```sh
 git clone https://github.com/giuliocsr/better-prompt
@@ -32,37 +52,31 @@ cd better-prompt
 ./install.sh     # copies the skill to ~/.claude/skills/better-prompt/
 ```
 
-Then, in any Claude Code session:
+Then, in any session:
 
 ```
 /better-prompt <your rough task>
 ```
 
-## Prove it
+### Other agents
 
-```sh
-QUICK=1 ./prove.sh   # ~6 min smoke: 3 discriminator tasks, 2 repeats
-./prove.sh           # the reference run: 10 tasks × 2 arms × 8 repeats
-```
+Copy `skill/SKILL.md` wherever your agent loads skills. The skill itself
+is a single Markdown file with no dependencies. The benchmark, however,
+needs the `claude` CLI — it runs one headless session per arm.
 
-Same task, same model, fresh environment every run. The only difference is
-the skill. Grading is deliberately dumb: fixed checks, byte compares, no
-LLM anywhere in the loop. The stats print at the end.
+## Usage
 
-## Results
+| You type | What happens |
+|---|---|
+| `/better-prompt fix the login bug also make it fast` | The prompt becomes a task spec: intent restated, success criteria you can check, non-goals, edge cases, verification. Printed with a change ledger, then executed as written. |
+| A sloppy big task (scrape, migrate, batch job) | One round of questions up front, then it works alone. The spec is frozen to a file, milestones re-check reality, irreversible steps carry guards, nothing fails silently. |
+| `/better-prompt <task> --no-run` | Print the improved prompt only. It is plain text — paste it into any model. |
 
-| | raw prompt | better-prompt |
-|---|---|---|
-| faults per run | **8 / 76 = 10.5%** | **1 / 76 = 1.3%** |
-| tasks strictly better | — | 3 |
-| tasks strictly worse | **0** | — |
-| median wall time (small tasks) | 40s | 92s |
-
-Every raw-prompt fault in the reference run points at a skill rule: the
-input file overwritten with no backup → input preservation; `1,250.00`
-left in a data column → plain-number default; a dropped constraint → the
-ledger; an unhandled bad input line → the checklist. Good behavior stops
-being luck.
+It adds the things people never write in their prompts: observable
+success criteria, non-goals, an I/O contract with a chosen default for
+every format the prompt left open, pinned environment facts, known
+pitfalls pulled from your memory files, a tool/MCP routing table, domain
+edge-case checklists, red-green verification.
 
 ## How it works
 
@@ -87,6 +101,31 @@ raw prompt ──▶ gather context ──▶ constraint ledger ──▶ the sp
   those things.
 
 ## The benchmark
+
+```sh
+QUICK=1 ./prove.sh   # ~6 min smoke: 3 discriminator tasks, 2 repeats
+./prove.sh           # the reference run: 10 tasks × 2 arms × 8 repeats
+```
+
+> **Result (152 paired runs, same model, grading by fixed checks against a
+> ground truth neither arm saw):** raw prompts fail **10.5%** of checks;
+> with the skill, **1.3%** (z = 2.41, p < 0.05 — strictly better on 3
+> tasks, worse on 0). Don't take my word for it: `./prove.sh`.
+
+| | raw prompt | better-prompt |
+|---|---|---|
+| faults per run | **8 / 76 = 10.5%** | **1 / 76 = 1.3%** |
+| tasks strictly better | — | 3 |
+| tasks strictly worse | **0** | — |
+| median wall time (small tasks) | 40s | 92s |
+
+Every raw-prompt fault in the reference run points at a skill rule: the
+input file overwritten with no backup → input preservation; `1,250.00`
+left in a data column → plain-number default; a dropped constraint → the
+ledger; an unhandled bad input line → the checklist. Good behavior stops
+being luck.
+
+How it stays honest:
 
 - **Arms**: A = raw prompt, B = `/better-prompt <same prompt>`, identical
   model and freshly reset fixtures per run, arm order interleaved across

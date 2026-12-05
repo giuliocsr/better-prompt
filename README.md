@@ -1,31 +1,28 @@
 # better-prompt ✍️
 
-**Type it rough. Ship it precise.** better-prompt is a
-[Claude Code](https://code.claude.com) skill that rewrites your hasty,
-half-thought prompt into a precise, context-aware task specification — using
-what no prompt optimizer has ever had access to: your global preferences,
-your project's memory, and the live MCP tools connected to the session —
-prints it, then executes it.
+A Claude Code skill that rewrites the prompt you actually typed into the
+one you meant. It knows things a paste-into-a-box optimizer never will:
+your global preferences, your project's memory, the MCP tools connected to
+the session right now. It prints the rewritten prompt, then runs it.
 
-> **Proven, not claimed** (152 paired runs, deterministic grading against
-> hidden ground truth): raw-prompt execution drops checks on **10.5%** of
-> runs; with better-prompt, **1.3%** (two-proportion z = 2.41, p < 0.05;
-> strictly better on 3 tasks, worse on **0**). Reproduce it yourself with
-> one command: `./prove.sh`.
+> **Result (152 paired runs, same model, grading by fixed checks against a
+> ground truth neither arm saw):** raw prompts fail **10.5%** of checks;
+> with the skill, **1.3%** (z = 2.41, p < 0.05 — strictly better on 3
+> tasks, worse on 0). Don't take my word for it: `./prove.sh`.
 
 ## What it does
 
 | You type | What happens |
 |---|---|
-| `/better-prompt fix the login bug also make it fast` | The prompt becomes a full task spec — intent restated, observable success criteria, non-goals, edge cases, verification — printed with a change ledger, then executed exactly as written. |
-| A sloppy **big** task (scrape, migrate, batch job) | One batched round of questions up front, then silence: frozen spec file, milestone checkpoints, destructive-op guards, a zero-silent-failure protocol. |
-| `/better-prompt <task> --no-run` | Improve and print only — the text is model-agnostic, use it anywhere. |
+| `/better-prompt fix the login bug also make it fast` | The prompt becomes a task spec: intent restated, success criteria you can check, non-goals, edge cases, verification. It is printed with a change ledger, then executed as written. |
+| A sloppy big task (scrape, migrate, batch job) | You get one round of questions up front, then it works alone. The spec is frozen to a file, milestones re-check reality, irreversible steps carry guards, nothing fails silently. |
+| `/better-prompt <task> --no-run` | Print the improved prompt only. It is plain text — paste it into any model. |
 
-What it injects — the information users never give: observable success
-criteria, **non-goals** (the scope fence), **I/O contracts** with chosen
-defaults for every unstated format, pinned environment facts, known pitfalls
-pulled from your memory files, a deliberate tool/MCP routing table, domain
-edge-case checklists, red-green verification.
+It adds the things people never write in their prompts: observable success
+criteria, non-goals, an I/O contract with a chosen default for every format
+the prompt left open, pinned environment facts, known pitfalls pulled from
+your memory files, a tool/MCP routing table, domain edge-case checklists,
+red-green verification.
 
 ## Quick start
 
@@ -41,16 +38,16 @@ Then, in any Claude Code session:
 /better-prompt <your rough task>
 ```
 
-## The one command that proves it
+## Prove it
 
 ```sh
 QUICK=1 ./prove.sh   # ~6 min smoke: 3 discriminator tasks, 2 repeats
 ./prove.sh           # the reference run: 10 tasks × 2 arms × 8 repeats
 ```
 
-Same task, same model, fresh environment every run — the only difference is
-the skill. Grading is fixed deterministic checks against a hidden ground
-truth neither arm sees. The stats print at the end.
+Same task, same model, fresh environment every run. The only difference is
+the skill. Grading is deliberately dumb: fixed checks, byte compares, no
+LLM anywhere in the loop. The stats print at the end.
 
 ## Results
 
@@ -61,11 +58,11 @@ truth neither arm sees. The stats print at the end.
 | tasks strictly worse | **0** | — |
 | median wall time (small tasks) | 40s | 92s |
 
-Every raw-prompt fault mapped to a skill mechanism: input data destroyed
-without backup → input-preservation default; comma-formatted machine numbers
-→ machine-data conventions; dropped constraints → the constraint ledger;
-missed edge cases → domain checklists. The skill converts stochastic good
-behavior into deterministic good behavior.
+Every raw-prompt fault in the reference run points at a skill rule: the
+input file overwritten with no backup → input preservation; `1,250.00`
+left in a data column → plain-number default; a dropped constraint → the
+ledger; an unhandled bad input line → the checklist. Good behavior stops
+being luck.
 
 ## How it works
 
@@ -76,19 +73,18 @@ raw prompt ──▶ gather context ──▶ constraint ledger ──▶ the sp
                 live MCP inventory   zero silent drops       file (BIG)                    DONE up top
 ```
 
-- **Small tasks**: assume-and-document, ~15-line spec, start executing
-  within a few tool calls. Ceremony scales with risk, not habit.
-- **BIG tasks** (long compute, side effects, irreversibility): all human
-  I/O front-loaded to one batched question round, then a Long-Task Protocol —
-  spec freeze that survives context compaction, milestone checkpoints that
-  re-verify live reality, guards on every irreversible operation,
-  idempotent-only retries, external-content quarantine, and a completion
-  audit that can't bury a skipped item.
-- **Design constraints** inherited from the post-mortems of every retired
-  prompt optimizer (Anthropic's, OpenAI's, PromptPerfect's): no silent
-  constraint drops, no boilerplate inflation, no inventions papering over
-  missing information — ambiguity becomes an explicit question or an
-  explicit assumption.
+- Small tasks: assume, document, execute — a small spec and a few tool
+  calls, no ceremony.
+- Big tasks (long compute, side effects, anything irreversible) get all
+  questions up front and then a protocol: a spec frozen to a file that
+  survives context compaction, checkpoints that re-verify live reality,
+  guards on irreversible operations, idempotent-only retries, external
+  content treated as data, and a completion audit that cannot bury a
+  skipped item.
+- Anthropic, OpenAI and PromptPerfect each shipped a prompt optimizer and
+  then killed it, for the same three reasons: dropped constraints, padded
+  boilerplate, invented details. This skill is built around not doing
+  those things.
 
 ## The benchmark
 
@@ -117,7 +113,7 @@ raw prompt ──▶ gather context ──▶ constraint ledger ──▶ the sp
 
 - The advantage is measured at haiku-class execution, where raw-prompt
   faults are frequent enough to count. At frontier models these small tasks
-  are at ceiling: the demonstrated claim there is **zero regression**. The
+  are at ceiling: the demonstrated claim there is zero regression. The
   big-task machinery targets long autonomous runs, which this suite
   deliberately does not attempt.
 - Deliberation is not free: ~2.3× wall time on small tasks.

@@ -44,6 +44,18 @@ run_one() { # task_id arm repeat
   echo ">>> [$task] arm=$arm repeat=$rep"
   bash "$tdir/setup.sh" || { echo "!! [$task/$arm/$rep] setup failed"; return 1; }
 
+  # Leak guard: make grader files unreadable while the agent runs. With
+  # --dangerously-skip-permissions nothing else stops the agent from walking
+  # out of work/ and using checks.sh as an oracle (seen in 5/80 B-arm runs of
+  # the 20261201 reference: agents ran `bash ../checks.sh` to self-verify).
+  # chmod 000 blocks same-user reads; restored for grading below.
+  local grader_files=()
+  local gf
+  for gf in checks.sh ground-truth.md validator.py; do
+    [ -f "$tdir/$gf" ] && grader_files+=("$tdir/$gf")
+  done
+  chmod 000 "${grader_files[@]}" 2>/dev/null || true
+
   local runid="${task}_${arm}_${rep}"
   local t0=$SECONDS rc
   set +e
@@ -52,6 +64,7 @@ run_one() { # task_id arm repeat
       > "$RESULTS/${runid}.claude.json" 2> "$RESULTS/${runid}.stderr"
   rc=$?
   set -e
+  chmod 644 "${grader_files[@]}" 2>/dev/null || true
   local dur=$((SECONDS - t0))
   [ $rc -ne 0 ] && echo "    (claude exited $rc — see ${runid}.stderr)"
 

@@ -110,9 +110,14 @@ QUICK=1 ./prove.sh   # ~6 min smoke: 3 discriminator tasks, 2 repeats
 ```
 
 > **Result (152 paired runs, same model, grading by fixed checks against a
-> ground truth neither arm saw):** raw prompts fail **10.5%** of checks;
-> with the skill, **1.3%** (z = 2.41, p < 0.05 — strictly better on 3
-> tasks, worse on 0). Don't take my word for it: `./prove.sh`.
+> ground truth neither arm saw):** raw prompts fail **10.5%** of runs (≥1
+> check failed); with the skill, **1.3%**. Per-task flips: **3 better**
+> (csv-clean 3→0, robust-sum 3→1, rename-constraints 2→0), **0 worse**,
+> 7 tied. Faults cluster by task, so treat tasks as the unit: the sign test
+> on flips gives p ≈ 0.25, and a pooled z would overstate independence.
+> Raw-arm rates also swing 0–40% per task across sessions at n=8, so the
+> gap's size is not tightly pinned — the claim is direction plus zero
+> regressions. Don't take my word for any of it: `./prove.sh`.
 
 | | raw prompt | better-prompt |
 |---|---|---|
@@ -147,6 +152,7 @@ How it stays honest:
 | model/API drift mid-session | arms interleaved, model pin via `MODEL=` |
 | skill overhead unfairness | overhead counted — it IS the treatment cost |
 | `.claude/` spec files created by arm B | excluded from surgical-change checks |
+| agent reads the grader mid-run | grader files (`checks.sh`, `ground-truth.md`, `validator.py`) chmod-000 during the run — added after transcript review found 5/80 B-arm runs running `bash ../checks.sh` as self-verification (0/80 in arm A) |
 | author bias | checks grade behavior, never method |
 | provider rate limits | chains capped (`MAXPAR=4`) |
 

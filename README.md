@@ -2,6 +2,8 @@
 
 # better-prompt
 
+[![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dgiuliocsr%252Fbetter-prompt%26metric%3Drelease)](https://hol.org/registry/plugins/giuliocsr%2Fbetter-prompt?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=giuliocsr%2Fbetter-prompt&ref=plugin-author-9be3b414)
+
 **Rewrites the prompt you typed into the one you meant — then runs it. It knows your global prefs, your project's memory and the MCP tools connected right now, and it cuts execution faults from 10.5% to 1.3% in a 152-run A/B test you can reproduce with one command.**
 
 [![GitHub stars](https://img.shields.io/github/stars/giuliocsr/better-prompt?style=flat-square)](https://github.com/giuliocsr/better-prompt/stargazers)

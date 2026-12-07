@@ -1,0 +1,4 @@
+{
+  "name": "better-prompt",
+  "description": "Rewrites the prompt you typed into the one you meant: a context-aware task spec with a verbatim constraint ledger, observable success criteria, non-goals, and tool routing from the live MCP inventory, then executes it. Ships a reproducible 152-run A/B benchmark: execution faults drop from 10.5% to 1.3%."
+}

@@ -100,15 +100,17 @@ drift cancels. Grading is deterministic — byte compares and greps against a
 hidden ground truth, no LLM anywhere in the grading path — and grader files
 are permission-locked while the agent runs, so neither arm can peek.
 
-**Reference run (152 paired runs):** raw prompts faulted **10.5%** of runs,
-better-prompt **1.3%**. Per-task flips: **3 better, 0 worse, 7 tied.**
+**Leak-free reference run (159 paired runs):** raw prompts faulted **7.6%**
+of runs, better-prompt **3.8%**. Per-task flips: **2 better, 2 worse,
+6 tied.**
 
-Faults cluster by task, so read the flips, not the pooled rate — the honest
-claim is direction plus zero regressions, not a tight p-value. Every raw-arm
-fault in the run points at a skill rule built to stop it: the overwritten
-input file, the `1,250.00` left in a numeric column, the dropped constraint,
-the unhandled bad input line. The per-task table is in every
-`results/*/summary.md`.
+Faults cluster by task and the noise floor is wide, so read the flips, not
+the pooled rate — at this sample size the honest claim is a roughly halved
+pooled fault rate that sits within session-to-session noise, not a per-task
+win. (An earlier run showed 10.5% → 1.3% with 3/0/7 flips; transcript review
+then found 5 of 80 rewritten-arm runs self-verifying with the grader file,
+which is why the guard exists and why those numbers are retired. Both runs'
+data ships in `results/`, per-task tables in each `results/*/summary.md`.)
 
 ## Honest limits
 
